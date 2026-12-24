@@ -13,8 +13,11 @@ val pluginId = providers.gradleProperty("plugin_id").get()
 val pluginName = providers.gradleProperty("plugin_name").get()
 
 // The Java version your plugin's bytecode targets.
-// Must be <= the Java version ZenithProxy runs on (the `java` release channel runs Java 21+).
-val javaReleaseVersion = 21
+// Must be <= the Java version ZenithProxy runs on (the 1.21.4 channel runs Java 21+, 26.x runs Java 25).
+val javaReleaseVersion = if (mc.startsWith("1.")) 21 else 25
+
+// Code that differs between Minecraft versions lives in src/compat/<dir>.
+val compatDir = if (mc.startsWith("1.")) mc else mc.substringBefore('.')
 
 java {
     toolchain {
@@ -81,6 +84,7 @@ val generateTemplates = tasks.register<Copy>("generateTemplates") {
 
 sourceSets.named("main") {
     java.srcDir(generateTemplates.map { it.destinationDir })
+    java.srcDir("src/compat/$compatDir")
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -96,6 +100,7 @@ tasks.named<Jar>("jar") {
 
 tasks.named<Jar>("shadowJar") {
     archiveBaseName = pluginName
+    archiveVersion = "$version+$mc"
     archiveClassifier = ""
 }
 

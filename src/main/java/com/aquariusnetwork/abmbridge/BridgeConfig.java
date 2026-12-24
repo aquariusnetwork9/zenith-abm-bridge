@@ -22,8 +22,7 @@ public final class BridgeConfig {
     /**
      * Allow the dashboard to CONTROL the bot through this feed (run commands + write config), not just observe it.
      * Opt-in: when off, {@code POST /control/command} and {@code POST /control/config} are refused while the
-     * read-only feeds ({@code /control/state}, {@code /control/commands}, {@code /control/config} GET, and every
-     * {@code /viewer/*} endpoint) stay available. Same trust model as the rest of the feed — loopback only.
+     * read-only feeds (every {@code GET /control/*} and {@code /viewer/*} endpoint) stay available. Same trust model as the rest of the feed — loopback only.
      */
     public boolean control = false;
 }

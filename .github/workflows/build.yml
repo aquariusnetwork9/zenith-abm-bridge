@@ -9,6 +9,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ["1.21.4", "26.3.0", "26.4.1"]
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -24,13 +28,12 @@ jobs:
       - name: Download ZenithProxy API jar
         env:
           GH_TOKEN: ${{ github.token }}
+          MC: ${{ matrix.mc }}
         run: |
           mkdir -p libs
-          MC=$(grep '^mc=' gradle.properties | cut -d'=' -f2)
-          # Pin to the newest stable +java.<mc> channel so the API we compile against
-          # matches the MC version this plugin targets (not whatever the latest release happens to be).
+          # Newest stable +java.<mc> release, so the API matches the MC version being built.
           TAG=$(gh release list --repo rfresh2/ZenithProxy --limit 100 --json tagName -q '.[].tagName' \
-                | grep -E "\+java\.${MC}\$" | head -1)
+                | grep -E "\+java\.${MC//./\\.}\$" | head -1)
           if [ -z "$TAG" ]; then
             echo "No +java.${MC} ZenithProxy release found" >&2; exit 1
           fi
@@ -42,15 +45,13 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
-        with:
-          dependency-graph: generate-and-submit
 
       - name: Build Plugin
-        run: ./gradlew build
+        run: ./gradlew build -Pmc=${{ matrix.mc }}
 
       - name: Upload Plugin Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: plugin
+          name: plugin-${{ matrix.mc }}
           path: build/libs/*.jar
           if-no-files-found: error
